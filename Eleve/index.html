@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ReformuBot</title>
+<meta name="theme-color" content="#08170f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="rb-app.css">
+<style>
+:root{--bg:#08170f;--tx:#eef3ff;--mut:rgba(238,243,255,.62);--glass:rgba(255,255,255,.07);--bd:rgba(255,255,255,.15);--c1:#c8ff2e;--c3:#ffb347;--g1:rgba(46,184,92,.30);--g2:rgba(255,122,20,.22);--onc:#10131f;--nav:linear-gradient(135deg,#c8ff2e,#7ed321);--ok:#6ff0a0;--rb-moi:linear-gradient(135deg,#ff9a3c,#ff6a00)}
+#bandeau{font-size:.88rem;color:var(--mut);max-width:980px;margin:0 auto;padding:0 16px}
+#bandeau button{background:#ffffff22;color:var(--tx)}
+.fiche{display:flex;gap:12px;align-items:center;cursor:pointer}.fiche .av{font-size:2.1rem}.fiche .t{flex:1;min-width:0}.fiche b{display:block;font-size:1.05rem}
+#v-chat .card{display:flex;flex-direction:column;height:calc(100dvh - 210px);min-height:420px}
+#chat{flex:1;min-height:0;display:flex}#chat .rb-chat{flex:1}
+.outils{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:6px}
+.tg{border:1px solid var(--bd);background:transparent;color:var(--tx);border-radius:12px;padding:6px 10px;font-weight:700;cursor:pointer}.tg.on{background:var(--c1);color:var(--onc)}
+body.facile{--rb-fs:1.25rem}body.facile .rb-b,body.facile .rb-c{letter-spacing:.06em;word-spacing:.18em;line-height:1.75;font-family:Verdana,Arial,sans-serif}
+.etape{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.etape span{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c1);color:var(--onc);font-weight:900;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<header><img src="icons/icon-192.png" alt=""><div><h1>ReformuBot</h1><p>Je n'ai pas compris la consigne ?</p></div></header>
+<div id="bandeau"></div>
+<main>
+ <section id="v-liste">
+  <div class="card">
+   <h2>📲 Recevoir une consigne</h2>
+   <div class="etape"><span>1</span><div>Scanne le <b>QR code</b> de ton prof avec l'appareil photo de ton téléphone : la consigne s'ouvre ici toute seule.</div></div>
+   <div class="etape"><span>2</span><div>Ou ouvre le <b>fichier</b> de la consigne envoyé par ton prof.</div></div>
+   <div class="row"><button class="btn" id="b-open">📂 Ouvrir un fichier</button><button class="btn sec" id="b-ex">🏃 Essayer un exemple</button><input type="file" id="f-open" accept=".json,application/json" hidden></div>
+  </div>
+  <h2 style="margin:18px 4px 0">📚 Mes consignes</h2>
+  <div id="liste"></div>
+  <div class="card"><h2>📤 Aider mon prof</h2><p class="muted">Ton prof peut voir quels passages ont été difficiles, pour mieux expliquer la prochaine fois. Télécharge ton fichier et envoie-le lui (ENT, Pronote…).</p>
+   <div class="row"><button class="btn" id="b-exp">📤 Télécharger mon fichier pour le prof</button><button class="btn sec" id="b-eff">🗑 Effacer mes demandes</button></div></div>
+ </section>
+ <section id="v-chat" hidden>
+  <div class="card">
+   <div class="outils"><button class="btn sm sec" id="b-back">↩️</button><b id="c-titre" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b>
+    <button class="tg" id="t-voix" title="Lire les réponses à voix haute">🔊 Voix</button><button class="tg" id="t-facile" title="Texte plus grand et plus espacé">Aa</button><button class="tg" id="t-lent" title="Voix plus lente">🐢</button></div>
+   <div id="chat"></div>
+  </div>
+ </section>
+</main>
+<div id="eps-install-ancre"></div>
+<script src="eps-core.js"></script>
+<script src="eleve-core.js"></script>
+<script src="reformubot-core.js"></script>
+<script>
+const APP_ID='reformubot';
+const DB=RB.store('ReformuBotEleve');
+const $=s=>document.querySelector(s),esc=RB.esc;
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem('rb_'+k)==='1';localStorage.setItem('rb_'+k,v?'1':'0')}catch(e){}};
+let chat=null;
+ELEVE.bandeau($('#bandeau'));
+
+/* ---------- Liste des consignes reçues ---------- */
+async function liste(){const L=(await DB.all()).sort((a,b)=>(b.recu||'').localeCompare(a.recu||''));
+ $('#liste').innerHTML=L.length?L.map(f=>`<div class="card fiche" data-id="${esc(f.id)}"><span class="av">${esc(f.bot?.avatar||'🤖')}</span><div class="t"><b>${esc(f.titre||'Consigne')}</b><span class="muted">${esc([f.activite,f.niveau].filter(Boolean).join(' · '))}</span></div><button class="btn sm ko" data-del="${esc(f.id)}">🗑</button></div>`).join('')
+  :'<div class="card muted">Aucune consigne pour l\'instant.</div>';
+ $('#liste').querySelectorAll('.fiche').forEach(d=>d.onclick=async e=>{if(e.target.dataset.del){if(confirm('Retirer cette consigne ?')){await DB.del(e.target.dataset.del);liste()}return}ouvrir(await DB.get(d.dataset.id))})}
+async function recevoir(f){f.recu=new Date().toISOString();await DB.set(f.id,f);return f}
+
+/* ---------- Chat ---------- */
+async function ouvrir(f){$('#v-liste').hidden=true;$('#v-chat').hidden=false;$('#c-titre').textContent=f.titre||'Consigne';scrollTo(0,0);
+ chat=RB.chat($('#chat'),f,{voixAuto:pref('voix'),onLog:enregistrer})}
+let file=Promise.resolve(); // les enregistrements sont faits l'un après l'autre (sinon deux clics rapprochés s'écrasent)
+function enregistrer(o){ // une ligne par demande, dans la feuille « reformubot » de l'élève
+ return file=file.then(()=>ELEVE.enregistrer(APP_ID,{Date:RB.today(),Heure:RB.heure(),Consigne:o.fiche,Passage:o.passage,Niveau:o.niveau,Aide:RB.NIV[o.niveau]||'',Compris:o.compris,Question:(o.question||'').slice(0,200)})).catch(()=>{})}
+$('#b-back').onclick=()=>{window.speechSynthesis&&speechSynthesis.cancel();$('#v-chat').hidden=true;$('#v-liste').hidden=false;liste()};
+const tg=(id,k,fn)=>{const b=$(id);b.classList.toggle('on',pref(k));fn&&fn(pref(k));b.onclick=()=>{pref(k,!pref(k));b.classList.toggle('on',pref(k));fn&&fn(pref(k))}};
+tg('#t-voix','voix',v=>chat&&chat.setVoixAuto(v));
+tg('#t-facile','facile',v=>document.body.classList.toggle('facile',v));
+tg('#t-lent','lent',v=>RB.vitesse=v?0.7:0.9);
+
+/* ---------- Réception : lien/QR (#f=…), fichier, exemple ---------- */
+$('#b-open').onclick=()=>$('#f-open').click();
+$('#f-open').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{const f=await recevoir(RB.valider(JSON.parse(await file.text())));await ELEVE.demander();ouvrir(f)}catch(x){alert('Fichier non reconnu : '+x.message)}};
+$('#b-ex').onclick=async()=>{const f=await recevoir(RB.exemple());ouvrir(f)};
+$('#b-exp').onclick=async()=>{try{await ELEVE.exporter([APP_ID])}catch(e){alert(e.message);ELEVE.demander()}};
+$('#b-eff').onclick=async()=>{if(confirm('Effacer toutes tes demandes ReformuBot sur cet appareil ?')){await ELEVE.effacerApp(APP_ID);alert('C\'est fait.')}};
+(async()=>{
+ if(/#f=/.test(location.hash)){try{const f=await recevoir(await RB.decoder(location.hash));history.replaceState(null,'',location.pathname);await ELEVE.demander();return ouvrir(f)}
+  catch(e){alert('Ce lien de consigne est abîmé ou incomplet. Demande le fichier à ton prof.')}}
+ liste()})();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script src="footer.js" data-pdc="eleve" defer></script>
+</body>
+</html>
