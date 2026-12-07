@@ -14,6 +14,13 @@ Si l'URL de l'appli élève change, modifier `URL_ELEVE` en haut du script de `i
 - `eps-core.js` v2.7 (copie du portail), `eleve-core.js` v1.1 (appli élève), `footer.js`, `qrcode.js` (appli prof).
 - Identifiant d'application : `reformubot` (feuille « reformubot » du classeur MesAppsEPS).
 
+## Assistant IA Albert (appli prof uniquement, v0.2)
+- Bouton **🤖 Assistant IA** : coller la clé créée sur https://albert.playground.etalab.gouv.fr/ (ProConnect → API Keys), choisir le modèle (`openweight-medium` par défaut), tester la connexion.
+- La clé est stockée dans le navigateur du prof uniquement (localStorage, ou sessionStorage si « Mémoriser » est décoché). Elle n'est jamais dans le code ni dans les fiches partagées.
+- Dans l'éditeur : **✨ Générer les aides de tous les passages**, **✨ Albert** sur chaque passage, **✨ Proposer des mots** (glossaire) et **✨ Proposer des questions** (FAQ). Les champs remplis par Albert sont marqués « ✨ à relire » jusqu'à ce que le prof les modifie.
+- Seul le texte de la consigne (titre, activité, niveau, passages) est envoyé à Albert. Aucune donnée élève. L'appli élève reste sans IA.
+- Code : `albert.js`. Adresse de l'API modifiable dans « Réglages avancés » (pour un relais si l'API refuse les appels depuis le navigateur).
+
 ## Lignes à ajouter
 `apps.json` de MesAppsEPS_Prof :
 ```json

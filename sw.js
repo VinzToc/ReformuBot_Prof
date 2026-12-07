@@ -1,5 +1,5 @@
 importScripts('version.js');
-const V='reformubot-prof-v'+APP_VERSION,F=['./','version.js','index.html','eps-core.js','qrcode.js','reformubot-core.js','rb-app.css','footer.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
+const V='reformubot-prof-v'+APP_VERSION,F=['./','version.js','index.html','eps-core.js','qrcode.js','reformubot-core.js','albert.js','rb-app.css','footer.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
 const T=2500; // si le réseau ne répond pas en 2,5 s (wifi sans Internet, borne coupée…), on sert tout de suite la copie hors ligne
 const net=r=>new Promise((ok,ko)=>{const t=setTimeout(()=>ko(new Error('timeout')),T);fetch(r,{cache:'no-cache'}).then(x=>{clearTimeout(t);ok(x)},e=>{clearTimeout(t);ko(e)})});
 // Installation : chaque fichier est chargé séparément ; un fichier manquant ne bloque plus l'installation (donc le mode hors ligne).

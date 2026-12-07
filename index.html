@@ -18,6 +18,13 @@
 .qr{background:#fff;border-radius:14px;padding:10px;display:inline-block}.qr canvas{display:block;max-width:100%;height:auto}
 .lien{word-break:break-all;font-size:.75rem;max-height:70px;overflow:auto;background:#0004;padding:6px;border-radius:8px}
 .aide{border-left:4px solid var(--c1);padding:6px 10px;background:#ffffff0a;border-radius:8px;font-size:.88rem;margin:8px 0}
+.ia-box{border:1px dashed var(--c1);border-radius:14px;padding:10px 12px;margin-top:12px;background:#ff8a1f12}
+.ia-box b{color:var(--c3)}
+textarea.ia,input.ia{border-color:var(--c1);box-shadow:0 0 0 2px #ff8a1f44}
+.ia-tag{display:inline-block;font-size:.7rem;font-weight:800;color:#1a0d00;background:var(--c3);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle}
+.btn.ia-btn{background:linear-gradient(135deg,#ff8a1f,#e0560a)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -27,7 +34,7 @@
  <!-- LISTE -->
  <section id="v-liste">
   <div class="card">
-   <div class="row"><button class="btn" id="b-new">➕ Nouvelle consigne</button><button class="btn sec" id="b-imp">📂 Importer une fiche (.json)</button><button class="btn sec" id="b-ex">🏃 Ajouter l'exemple</button>
+   <div class="row"><button class="btn" id="b-new">➕ Nouvelle consigne</button><button class="btn sec" id="b-imp">📂 Importer une fiche (.json)</button><button class="btn sec" id="b-ex">🏃 Ajouter l'exemple</button><button class="btn sec" id="b-ia">🤖 Assistant IA <span id="ia-pill" class="pill">non configuré</span></button>
    <input type="file" id="f-imp" accept=".json,application/json" hidden></div>
    <p class="muted">Écrivez la consigne, découpez-la en passages, puis préparez pour chacun une version plus simple, des étapes, un exemple et une image. L'élève choisit ce qu'il n'a pas compris et le chatbot lui propose ces aides, de la plus simple à la plus concrète, à l'écrit et à l'oral.</p>
   </div>
@@ -45,12 +52,16 @@
    <label>Consigne complète (telle que vous la donnez à l'oral ou au tableau)</label>
    <textarea data-k="consigne" rows="3"></textarea>
    <div class="row" style="margin-top:8px"><button class="btn sec sm" id="b-cut">✂️ Découper la consigne en passages</button><span class="muted">Une phrase = un passage. Vous pouvez ensuite fusionner, ajouter ou supprimer.</span></div>
+   <div class="ia-box"><b>✨ Assistant Albert</b> <span class="muted">propose les aides à votre place : vous relisez et corrigez avant de partager. Seul le texte de la consigne est envoyé, jamais de nom d'élève.</span>
+    <div class="row" style="margin-top:8px"><button class="btn sm ia-btn" id="b-ia-all">✨ Générer les aides de tous les passages</button>
+     <label class="row" style="margin:0;font-weight:600"><input type="checkbox" id="ia-ecraser" style="width:auto"> Remplacer aussi les aides déjà écrites</label></div>
+    <div class="muted" id="ia-etat" style="margin-top:6px"></div></div>
   </div>
   <div class="card"><h2>🧩 Passages et reformulations</h2>
    <div class="aide">Pour chaque passage, le chatbot propose dans l'ordre : <b>1. Plus simple</b> → <b>2. Étape par étape</b> → <b>3. Exemple et image</b> → <b>4. « Demande au prof »</b>. Les niveaux laissés vides sont sautés. Les <b>mots-clés</b> servent à reconnaître le passage quand l'élève écrit ou dicte sa question.</div>
    <div id="passages"></div><button class="btn sec sm" id="b-addp">➕ Ajouter un passage</button></div>
-  <div class="card"><h2>📖 Mots difficiles</h2><p class="muted">Vocabulaire que l'élève peut demander (« c'est quoi la VMA ? »).</p><div id="glossaire"></div><button class="btn sec sm" id="b-addg">➕ Ajouter un mot</button></div>
-  <div class="card"><h2>💬 Questions prévues</h2><p class="muted">Les questions que les élèves posent souvent (« est-ce que je peux marcher ? »).</p><div id="faq"></div><button class="btn sec sm" id="b-addf">➕ Ajouter une question</button></div>
+  <div class="card"><h2>📖 Mots difficiles</h2><p class="muted">Vocabulaire que l'élève peut demander (« c'est quoi la VMA ? »).</p><div id="glossaire"></div><div class="row"><button class="btn sec sm" id="b-addg">➕ Ajouter un mot</button><button class="btn sm ia-btn" id="b-ia-g">✨ Proposer des mots avec Albert</button></div></div>
+  <div class="card"><h2>💬 Questions prévues</h2><p class="muted">Les questions que les élèves posent souvent (« est-ce que je peux marcher ? »).</p><div id="faq"></div><div class="row"><button class="btn sec sm" id="b-addf">➕ Ajouter une question</button><button class="btn sm ia-btn" id="b-ia-f">✨ Proposer des questions avec Albert</button></div></div>
   <div class="card row"><button class="btn" id="b-share2">📲 Partager aux élèves</button><button class="btn sec" id="b-test2">💬 Tester</button></div>
  </section>
  <!-- RETOURS -->
@@ -70,6 +81,7 @@
 <script src="eps-core.js"></script>
 <script src="qrcode.js"></script>
 <script src="reformubot-core.js"></script>
+<script src="albert.js"></script>
 <script>
 const APP_ID='reformubot';
 const URL_ELEVE='https://vinztoc.github.io/ReformuBot_Eleve/'; // adresse de l'appli élève (GitHub Pages)
@@ -112,20 +124,22 @@ function champImage(o,id){return`<div class="imgzone">${o.image?`<img src="${esc
 function lierImages(zone,liste){zone.querySelectorAll('[data-img]').forEach(i=>i.onchange=async()=>{const o=liste.find(x=>x.id===i.dataset.img);
   try{o.image=await RB.image(i.files[0]);modif();rendre()}catch(e){alert('Image illisible.')}});
  zone.querySelectorAll('[data-del-img]').forEach(b=>b.onclick=()=>{const o=liste.find(x=>x.id===b.dataset.delImg);delete o.image;modif();rendre()})}
-function lierChamps(zone,liste){zone.querySelectorAll('[data-f]').forEach(i=>{const[id,k]=i.dataset.f.split('|');i.oninput=()=>{const o=liste.find(x=>x.id===id);
+function lierChamps(zone,liste){zone.querySelectorAll('[data-f]').forEach(i=>{const[id,k]=i.dataset.f.split('|');if(IA_MARK.has(i.dataset.f))i.classList.add('ia');i.oninput=()=>{const o=liste.find(x=>x.id===id);
+  if(IA_MARK.delete(i.dataset.f))i.classList.remove('ia');
   o[k]=k==='motsCles'?i.value.split(',').map(s=>s.trim()).filter(Boolean):k==='etapes'?i.value.split('\n'):i.value;modif()}})}
 function rendrePassages(){const M=fiche.morceaux;
  $('#passages').innerHTML=M.map((m,i)=>`<div class="passage"><div class="row" style="justify-content:space-between"><b><span class="num">${i+1}</span>Passage</b>
-  <div class="row"><button class="btn sm sec" data-mv="${i}|-1" ${i?'':'disabled'}>⬆</button><button class="btn sm sec" data-mv="${i}|1" ${i<M.length-1?'':'disabled'}>⬇</button>${i<M.length-1?`<button class="btn sm sec" data-fus="${i}" title="Fusionner avec le suivant">⤵ Fusionner</button>`:''}<button class="btn sm ko" data-rm="${i}">🗑</button></div></div>
+  <div class="row"><button class="btn sm ia-btn" data-ia="${m.id}" title="Générer les aides de ce passage avec Albert">✨ Albert</button><button class="btn sm sec" data-mv="${i}|-1" ${i?'':'disabled'}>⬆</button><button class="btn sm sec" data-mv="${i}|1" ${i<M.length-1?'':'disabled'}>⬇</button>${i<M.length-1?`<button class="btn sm sec" data-fus="${i}" title="Fusionner avec le suivant">⤵ Fusionner</button>`:''}<button class="btn sm ko" data-rm="${i}">🗑</button></div></div>
   <label>Texte du passage (tel qu'il est dans la consigne)</label><textarea data-f="${m.id}|texte" rows="2">${esc(m.texte)}</textarea>
   <label>Mots-clés <span class="muted">(séparés par des virgules)</span> <button class="btn sm sec" data-auto="${m.id}" style="padding:2px 8px">✨ Proposer</button></label><input data-f="${m.id}|motsCles" value="${esc(m.motsCles.join(', '))}">
-  <div class="grid2"><div><label>1. Plus simple (mots courants, phrase courte)</label><textarea data-f="${m.id}|simple" rows="3">${esc(m.simple||'')}</textarea></div>
-  <div><label>2. Étape par étape <span class="muted">(une étape par ligne)</span></label><textarea data-f="${m.id}|etapes" rows="3">${esc(m.etapes.join('\n'))}</textarea></div></div>
-  <label>3. Exemple concret</label><textarea data-f="${m.id}|exemple" rows="2">${esc(m.exemple||'')}</textarea>
+  <div class="grid2"><div><label>1. Plus simple (mots courants, phrase courte)${tagIA(m.id,'simple')}</label><textarea data-f="${m.id}|simple" rows="3">${esc(m.simple||'')}</textarea></div>
+  <div><label>2. Étape par étape <span class="muted">(une étape par ligne)</span>${tagIA(m.id,'etapes')}</label><textarea data-f="${m.id}|etapes" rows="3">${esc(m.etapes.join('\n'))}</textarea></div></div>
+  <label>3. Exemple concret${tagIA(m.id,'exemple')}</label><textarea data-f="${m.id}|exemple" rows="2">${esc(m.exemple||'')}</textarea>
   <label>Image / schéma <span class="muted">(photo de la situation, schéma au tableau…)</span></label>${champImage(m,m.id)}
   ${m.image?`<label>Légende de l'image (lue à voix haute)</label><input data-f="${m.id}|legende" value="${esc(m.legende||'')}">`:''}</div>`).join('')||'<p class="muted">Aucun passage : écrivez la consigne puis « Découper ».</p>';
  const z=$('#passages');lierChamps(z,M);lierImages(z,M);
  z.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{const m=M.find(x=>x.id===b.dataset.auto);m.motsCles=[...new Set([...m.motsCles,...RB.motsClesAuto(m.texte)])];modif();rendrePassages()});
+ z.querySelectorAll('[data-ia]').forEach(b=>b.onclick=()=>iaPassage(b.dataset.ia,b));
  z.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.mv.split('|').map(Number);[M[i],M[i+d]]=[M[i+d],M[i]];modif();rendrePassages()});
  z.querySelectorAll('[data-fus]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fus,a=M[i],c=M[i+1];a.texte+=' '+c.texte;a.motsCles=[...new Set([...a.motsCles,...c.motsCles])];
   for(const k of['simple','exemple'])a[k]=[a[k],c[k]].filter(Boolean).join(' ');a.etapes=[...a.etapes,...c.etapes].filter(Boolean);a.image=a.image||c.image;M.splice(i+1,1);modif();rendrePassages()});
@@ -146,6 +160,56 @@ $('#b-addf').onclick=()=>{fiche.faq.push({id:RB.uid(),q:'',r:'',motsCles:[]});mo
 $('#b-back').onclick=()=>vue('liste');
 $('#b-test').onclick=$('#b-test2').onclick=()=>tester(fiche);
 $('#b-share2').onclick=()=>partager(fiche);
+
+/* ---------- Assistant Albert (appli prof uniquement) ---------- */
+const IA_MARK=new Set(); // champs remplis par Albert et pas encore retouchés (affichés « à relire »)
+const tagIA=(id,k)=>IA_MARK.has(id+'|'+k)?'<span class="ia-tag">✨ à relire</span>':'';
+const plein=v=>Array.isArray(v)?v.some(s=>String(s).trim()):!!String(v||'').trim();
+function pillIA(){const c=Albert.cfg(),p=$('#ia-pill');p.textContent=c.cle?c.modele:'non configuré';p.style.background=c.cle?'#2e7d3266':''}
+function reglagesIA(){const c=Albert.cfg();
+ const m=modal(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">🤖 Assistant IA : Albert</h2><button class="btn sm sec" data-close>✕</button></div>
+  <p class="muted">Albert est l'IA de l'État (DINUM), hébergée en France. Créez une clé sur le <a href="https://albert.playground.etalab.gouv.fr/" target="_blank" rel="noopener" style="color:var(--c3)">Playground Albert</a> (connexion ProConnect), page « API Keys », et collez-la ici.</p>
+  <div class="aide">🔒 La clé reste dans <b>ce navigateur</b>, elle n'est jamais envoyée ailleurs qu'à Albert ni intégrée aux fiches partagées. Seul le texte des consignes part vers Albert, jamais de nom d'élève. L'appli élève n'utilise pas l'IA : les élèves ne voient que ce que vous avez relu.</div>
+  <label>Clé d'API Albert</label><div class="row" style="flex-wrap:nowrap"><input type="password" id="a-cle" autocomplete="off" spellcheck="false" placeholder="sk-…" value="${esc(c.cle)}"><button class="btn sm sec" id="a-voir" title="Afficher">👁</button></div>
+  <label>Modèle</label><select id="a-mod">${Albert.MODELES_SECOURS.map(([id,t])=>`<option value="${id}">${esc(t)}</option>`).join('')}</select>
+  <label class="row" style="font-weight:600;color:var(--tx)"><input type="checkbox" id="a-memo" style="width:auto" ${c.memo?'checked':''}> Mémoriser la clé sur cet appareil <span class="muted">(décochez sur un ordinateur partagé : elle sera oubliée à la fermeture de l'onglet)</span></label>
+  <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Réglages avancés</summary><label>Adresse de l'API</label><input id="a-base" value="${esc(c.base)}" placeholder="${Albert.DEF_BASE}"><p class="muted">À ne changer que pour passer par un relais.</p></details>
+  <div class="row" style="margin-top:12px"><button class="btn" id="a-ok">💾 Enregistrer</button><button class="btn sec" id="a-test">🔌 Tester la connexion</button><button class="btn sm ko" id="a-del">Oublier la clé</button></div>
+  <p class="muted" id="a-msg"></p>`);
+ const sel=m.querySelector('#a-mod'),msg=m.querySelector('#a-msg');
+ const setSel=v=>{if(![...sel.options].some(o=>o.value===v))sel.insertAdjacentHTML('beforeend',`<option value="${esc(v)}">${esc(v)}</option>`);sel.value=v};setSel(c.modele);
+ const lu=()=>({cle:m.querySelector('#a-cle').value.trim(),modele:sel.value,base:(m.querySelector('#a-base').value.trim()||Albert.DEF_BASE).replace(/\/+$/,''),memo:m.querySelector('#a-memo').checked});
+ m.querySelector('#a-voir').onclick=()=>{const i=m.querySelector('#a-cle');i.type=i.type==='password'?'text':'password'};
+ m.querySelector('#a-ok').onclick=()=>{const v=lu();if(!v.cle)return msg.textContent='⚠️ Collez d\'abord votre clé.';Albert.enregistrer(v);pillIA();toast('Réglages Albert enregistrés');m.querySelector('[data-close]').click()};
+ m.querySelector('#a-del').onclick=()=>{Albert.oublier();m.querySelector('#a-cle').value='';pillIA();msg.textContent='Clé effacée de cet appareil.'};
+ m.querySelector('#a-test').onclick=async e=>{const v=lu();if(!v.cle)return msg.textContent='⚠️ Collez d\'abord votre clé.';e.target.disabled=true;msg.textContent='⏳ Connexion à Albert…';
+  try{const L=await Albert.modeles(v);const cour=sel.value;
+   if(L.length){sel.innerHTML=Albert.MODELES_SECOURS.map(([id,t])=>`<option value="${id}">${esc(t)}</option>`).join('')+L.filter(x=>!Albert.MODELES_SECOURS.some(([id])=>id===x.id||x.alias.includes(id))).map(x=>`<option value="${esc(x.id)}">${esc(x.id)}</option>`).join('');setSel(cour)}
+   msg.textContent='✅ Connexion réussie : '+L.length+' modèle(s) de texte disponibles pour votre clé. Pensez à enregistrer.'}
+  catch(x){msg.textContent='❌ '+x.message}e.target.disabled=false}}
+$('#b-ia').onclick=reglagesIA;
+function iaPret(){if(Albert.pret())return true;toast('Configurez d\'abord votre clé Albert');reglagesIA();return false}
+async function occupe(btn,txt,fn){const old=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin">⏳</span> '+txt;try{return await fn()}catch(x){alert('Albert : '+x.message)}finally{btn.disabled=false;btn.innerHTML=old}}
+function appliquerIA(m,r,ecraser){for(const k of['simple','etapes','exemple'])if(plein(r[k])&&(ecraser||!plein(m[k]))){m[k]=r[k];IA_MARK.add(m.id+'|'+k)}
+ if(r.motsCles.length)m.motsCles=[...new Set([...m.motsCles,...r.motsCles])]}
+async function iaPassage(id,btn){if(!iaPret())return;const f=fiche,m=f.morceaux.find(x=>x.id===id);if(!m)return;
+ if(!m.texte.trim())return alert('Écrivez d\'abord le texte du passage.');
+ let ecraser=true;if(['simple','etapes','exemple'].some(k=>plein(m[k])))ecraser=confirm('Ce passage a déjà des aides.\n\nOK : les remplacer par la proposition d\'Albert.\nAnnuler : compléter seulement les cases vides.');
+ await occupe(btn,'Albert…',async()=>{const r=await Albert.reformuler(f,m);appliquerIA(m,r,ecraser);await sauver(f);if(fiche===f)rendrePassages();toast('Proposition d\'Albert ajoutée : relisez-la')})}
+$('#b-ia-all').onclick=async e=>{if(!iaPret())return;const f=fiche,ecr=$('#ia-ecraser').checked,etat=$('#ia-etat');
+ const L=f.morceaux.filter(m=>m.texte.trim()&&(ecr||['simple','etapes','exemple'].some(k=>!plein(m[k]))));
+ if(!f.morceaux.length)return alert('Découpez d\'abord la consigne en passages.');
+ if(!L.length)return etat.textContent='Tous les passages ont déjà leurs aides. Cochez « Remplacer » pour en générer de nouvelles.';
+ let ok=0;const err=[];await occupe(e.target,'Génération…',async()=>{for(const[n,m]of L.entries()){etat.textContent=`⏳ Passage ${f.morceaux.indexOf(m)+1} (${n+1}/${L.length})…`;
+  try{appliquerIA(m,await Albert.reformuler(f,m),ecr);ok++;await sauver(f);if(fiche===f)rendrePassages()}catch(x){err.push('passage '+(f.morceaux.indexOf(m)+1)+' : '+x.message);if(/clé|quota|joindre/i.test(x.message))break}}});
+ etat.textContent=(ok?`✅ ${ok} passage(s) complété(s). Les cases ✨ « à relire » viennent d'Albert : relisez et corrigez avant de partager.`:'')+(err.length?' ❌ '+err.join(' ; '):'')};
+$('#b-ia-g').onclick=async e=>{if(!iaPret())return;const f=fiche;if(!(f.consigne||'').trim()&&!f.morceaux.length)return alert('Écrivez d\'abord la consigne.');
+ await occupe(e.target,'Albert…',async()=>{const L=await Albert.glossaire(f);for(const g of L){const id=RB.uid();f.glossaire.push({id,...g});IA_MARK.add(id+'|def')}
+  await sauver(f);if(fiche===f)rendreGlossaire();toast(L.length?L.length+' mot(s) proposé(s) : relisez-les':'Albert ne voit pas de mot difficile de plus')})};
+$('#b-ia-f').onclick=async e=>{if(!iaPret())return;const f=fiche;if(!(f.consigne||'').trim()&&!f.morceaux.length)return alert('Écrivez d\'abord la consigne.');
+ await occupe(e.target,'Albert…',async()=>{const L=await Albert.faq(f);for(const q of L){const id=RB.uid();f.faq.push({id,...q});IA_MARK.add(id+'|r')}
+  await sauver(f);if(fiche===f)rendreFaq();toast(L.length?L.length+' question(s) proposée(s) : relisez-les':'Pas de nouvelle question proposée')})};
+pillIA();
 
 /* ---------- Test (aperçu élève) ---------- */
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card">${html}</div>`;document.body.appendChild(m);
