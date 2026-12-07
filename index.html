@@ -1,10 +1,200 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReformuBot</title>
-<link rel="icon" href="Eleve/icons/icon-192.png"><link rel="stylesheet" href="Prof/rb-app.css">
-<style>:root{--bg:#0a1428;--tx:#eef3ff;--mut:rgba(238,243,255,.62);--glass:rgba(255,255,255,.07);--bd:rgba(255,255,255,.15);--c1:#ff8a1f;--c3:#c8ff2e;--g1:rgba(255,138,31,.20);--g2:rgba(126,211,33,.22)}
-.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.tuile{display:flex;gap:14px;align-items:center;text-decoration:none;color:var(--tx)}.tuile img{width:72px;height:72px;border-radius:22%}.tuile b{font-size:1.15rem;display:block}</style></head>
-<body><header><img src="Eleve/icons/icon-192.png" alt=""><div><h1>ReformuBot</h1><p>Reformuler les consignes d'EPS · version d'essai 0.1</p></div></header>
-<main><div class="tuiles">
-<a class="card tuile" href="Prof/"><img src="Prof/icons/icon-192.png" alt=""><div><b>ReformuBot Prof</b><span class="muted">Préparer les reformulations, partager par QR code, voir ce que les élèves n'ont pas compris</span></div></a>
-<a class="card tuile" href="Eleve/"><img src="Eleve/icons/icon-192.png" alt=""><div><b>ReformuBot élève</b><span class="muted">Le chatbot qui redit la consigne autrement, à l'oral et en image</span></div></a>
-</div></main></body></html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ReformuBot Prof</title>
+<meta name="theme-color" content="#0a1428">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="rb-app.css">
+<style>
+:root{--bg:#0a1428;--tx:#eef3ff;--mut:rgba(238,243,255,.62);--glass:rgba(255,255,255,.07);--bd:rgba(255,255,255,.15);--c1:#ff8a1f;--c3:#ffd27a;--g1:rgba(255,138,31,.20);--g2:rgba(47,155,255,.22);--onc:#fff;--nav:linear-gradient(135deg,#2f9bff,#0a4fd0);--ok:#6ff0a0}
+.fiche{display:flex;gap:12px;align-items:center}.fiche .av{font-size:2rem}.fiche .t{flex:1;min-width:0}.fiche b{display:block}
+.passage{border:1px solid var(--bd);border-radius:16px;padding:12px;margin:10px 0;background:#ffffff08}
+.passage .num{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--c1);color:#fff;font-weight:800;align-items:center;justify-content:center;margin-right:6px}
+.imgzone{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.imgzone img{max-height:110px;max-width:180px;border-radius:10px;background:#fff}
+.lig{display:grid;grid-template-columns:1fr 2fr auto;gap:6px;align-items:start;margin:6px 0}@media(max-width:640px){.lig{grid-template-columns:1fr}}
+.qr{background:#fff;border-radius:14px;padding:10px;display:inline-block}.qr canvas{display:block;max-width:100%;height:auto}
+.lien{word-break:break-all;font-size:.75rem;max-height:70px;overflow:auto;background:#0004;padding:6px;border-radius:8px}
+.aide{border-left:4px solid var(--c1);padding:6px 10px;background:#ffffff0a;border-radius:8px;font-size:.88rem;margin:8px 0}
+</style>
+</head>
+<body>
+<header><img src="icons/icon-192.png" alt=""><div><h1>ReformuBot Prof</h1><p>Préparer les reformulations de vos consignes</p></div></header>
+<nav class="tabs"><button data-v="liste" class="on">📝 Mes consignes</button><button data-v="retours">📊 Retours élèves</button></nav>
+<main>
+ <!-- LISTE -->
+ <section id="v-liste">
+  <div class="card">
+   <div class="row"><button class="btn" id="b-new">➕ Nouvelle consigne</button><button class="btn sec" id="b-imp">📂 Importer une fiche (.json)</button><button class="btn sec" id="b-ex">🏃 Ajouter l'exemple</button>
+   <input type="file" id="f-imp" accept=".json,application/json" hidden></div>
+   <p class="muted">Écrivez la consigne, découpez-la en passages, puis préparez pour chacun une version plus simple, des étapes, un exemple et une image. L'élève choisit ce qu'il n'a pas compris et le chatbot lui propose ces aides, de la plus simple à la plus concrète, à l'écrit et à l'oral.</p>
+  </div>
+  <div id="liste"></div>
+ </section>
+ <!-- EDITEUR -->
+ <section id="v-edit" hidden>
+  <div class="card">
+   <div class="row" style="justify-content:space-between"><button class="btn sec" id="b-back">↩️ Mes consignes</button><span class="muted" id="etat">Enregistré</span><button class="btn" id="b-test">💬 Tester comme un élève</button></div>
+   <div class="grid2">
+    <div><label>Titre</label><input data-k="titre" placeholder="ex. Demi-fond : allure régulière"></div>
+    <div class="grid2"><div><label>Activité</label><input data-k="activite" placeholder="Demi-fond"></div><div><label>Niveau / classe</label><input data-k="niveau" placeholder="3e"></div></div>
+    <div class="grid2"><div><label>Nom du chatbot</label><input data-k="bot.nom" placeholder="Coach Reformu"></div><div><label>Avatar (emoji)</label><input data-k="bot.avatar" maxlength="4" placeholder="🤖"></div></div>
+   </div>
+   <label>Consigne complète (telle que vous la donnez à l'oral ou au tableau)</label>
+   <textarea data-k="consigne" rows="3"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn sec sm" id="b-cut">✂️ Découper la consigne en passages</button><span class="muted">Une phrase = un passage. Vous pouvez ensuite fusionner, ajouter ou supprimer.</span></div>
+  </div>
+  <div class="card"><h2>🧩 Passages et reformulations</h2>
+   <div class="aide">Pour chaque passage, le chatbot propose dans l'ordre : <b>1. Plus simple</b> → <b>2. Étape par étape</b> → <b>3. Exemple et image</b> → <b>4. « Demande au prof »</b>. Les niveaux laissés vides sont sautés. Les <b>mots-clés</b> servent à reconnaître le passage quand l'élève écrit ou dicte sa question.</div>
+   <div id="passages"></div><button class="btn sec sm" id="b-addp">➕ Ajouter un passage</button></div>
+  <div class="card"><h2>📖 Mots difficiles</h2><p class="muted">Vocabulaire que l'élève peut demander (« c'est quoi la VMA ? »).</p><div id="glossaire"></div><button class="btn sec sm" id="b-addg">➕ Ajouter un mot</button></div>
+  <div class="card"><h2>💬 Questions prévues</h2><p class="muted">Les questions que les élèves posent souvent (« est-ce que je peux marcher ? »).</p><div id="faq"></div><button class="btn sec sm" id="b-addf">➕ Ajouter une question</button></div>
+  <div class="card row"><button class="btn" id="b-share2">📲 Partager aux élèves</button><button class="btn sec" id="b-test2">💬 Tester</button></div>
+ </section>
+ <!-- RETOURS -->
+ <section id="v-retours" hidden>
+  <div class="card">
+   <h2>📊 Ce que les élèves n'ont pas compris</h2>
+   <p class="muted">Les élèves identifiés envoient leur fichier « Mes_donnees_EPS_….xlsx ». Importez-le ici ou dans le portail MesAppsEPS Prof : les demandes sont rattachées à l'élève (Nom + Prénom + Classe) dans la feuille « reformubot ».</p>
+   <div class="row"><button class="btn" id="b-impx">📥 Importer des fichiers élèves (.xlsx)</button><input type="file" id="f-impx" accept=".xlsx" multiple hidden>
+    <select id="s-classe" style="width:auto"></select><button class="btn sec" id="b-expx">💾 Exporter (.xlsx MesAppsEPS)</button></div>
+   <div id="r-msg" class="muted"></div>
+  </div>
+  <div id="retours"></div>
+ </section>
+</main>
+
+<div id="eps-install-ancre"></div>
+<script src="eps-core.js"></script>
+<script src="qrcode.js"></script>
+<script src="reformubot-core.js"></script>
+<script>
+const APP_ID='reformubot';
+const URL_ELEVE='https://vinztoc.github.io/ReformuBot_Eleve/'; // adresse de l'appli élève (GitHub Pages)
+const DB=RB.store('ReformuBotProf');
+const $=s=>document.querySelector(s),esc=RB.esc;
+const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
+let fiche=null,timer=null;
+
+/* ---------- Navigation ---------- */
+function vue(v){for(const s of['liste','edit','retours'])$('#v-'+s).hidden=s!==v;
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='liste')));
+ if(v==='liste')liste();if(v==='retours')retours();scrollTo(0,0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>vue(b.dataset.v));
+
+/* ---------- Liste des fiches ---------- */
+async function liste(){const L=(await DB.all()).sort((a,b)=>(b.maj||'').localeCompare(a.maj||''));
+ $('#liste').innerHTML=L.length?L.map(f=>`<div class="card fiche"><span class="av">${esc(f.bot?.avatar||'🤖')}</span><div class="t"><b>${esc(f.titre||'Sans titre')}</b><span class="muted">${esc([f.activite,f.niveau].filter(Boolean).join(' · '))} · ${f.morceaux.length} passage(s)</span></div>
+  <div class="row"><button class="btn sm" data-a="edit" data-id="${f.id}">✏️</button><button class="btn sm sec" data-a="test" data-id="${f.id}">💬</button><button class="btn sm sec" data-a="share" data-id="${f.id}">📲</button><button class="btn sm sec" data-a="dup" data-id="${f.id}">⧉</button><button class="btn sm ko" data-a="del" data-id="${f.id}">🗑</button></div></div>`).join('')
+  :'<div class="card muted">Aucune consigne pour l\'instant. Créez-en une ou ajoutez l\'exemple.</div>';
+ $('#liste').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const f=await DB.get(b.dataset.id);
+  if(b.dataset.a==='edit')ouvrir(f);if(b.dataset.a==='test')tester(f);if(b.dataset.a==='share')partager(f);
+  if(b.dataset.a==='dup'){const c=JSON.parse(JSON.stringify(f));c.id=RB.uid();c.titre+=' (copie)';await sauver(c);liste()}
+  if(b.dataset.a==='del'&&confirm('Supprimer « '+f.titre+' » ?')){await DB.del(f.id);liste()}})}
+async function sauver(f){f.maj=new Date().toISOString();await DB.set(f.id,f)}
+$('#b-new').onclick=async()=>{const f=RB.valider({titre:'Nouvelle consigne',activite:'',niveau:'',bot:{nom:'ReformuBot',avatar:'🤖'},consigne:'',morceaux:[]});await sauver(f);ouvrir(f)};
+$('#b-ex').onclick=async()=>{const f=RB.exemple();f.id=RB.uid();await sauver(f);liste();toast('Exemple ajouté')};
+$('#b-imp').onclick=()=>$('#f-imp').click();
+$('#f-imp').onchange=async e=>{for(const file of e.target.files){try{const f=RB.valider(JSON.parse(await file.text()));await sauver(f);toast('Importé : '+f.titre)}catch(x){alert(file.name+' : '+x.message)}}e.target.value='';liste()};
+
+/* ---------- Éditeur ---------- */
+const get=(o,k)=>k.split('.').reduce((a,p)=>a&&a[p],o);
+const set=(o,k,v)=>{const p=k.split('.'),l=p.pop();p.reduce((a,x)=>a[x]=a[x]||{},o)[l]=v};
+function modif(){$('#etat').textContent='…';clearTimeout(timer);timer=setTimeout(async()=>{await sauver(fiche);$('#etat').textContent='✔ Enregistré'},500)}
+function ouvrir(f){fiche=f;vue('edit');
+ document.querySelectorAll('#v-edit [data-k]').forEach(i=>{i.value=get(fiche,i.dataset.k)||'';i.oninput=()=>{set(fiche,i.dataset.k,i.value);modif()}});
+ rendre()}
+function rendre(){rendrePassages();rendreGlossaire();rendreFaq()}
+function champImage(o,id){return`<div class="imgzone">${o.image?`<img src="${esc(o.image)}" alt=""><button class="btn sm ko" data-del-img="${id}">Retirer</button>`:''}
+ <label class="btn sm sec" style="margin:0;color:var(--tx)">📷 ${o.image?'Changer':'Ajouter'} l'image<input type="file" accept="image/*" data-img="${id}" hidden></label></div>`}
+function lierImages(zone,liste){zone.querySelectorAll('[data-img]').forEach(i=>i.onchange=async()=>{const o=liste.find(x=>x.id===i.dataset.img);
+  try{o.image=await RB.image(i.files[0]);modif();rendre()}catch(e){alert('Image illisible.')}});
+ zone.querySelectorAll('[data-del-img]').forEach(b=>b.onclick=()=>{const o=liste.find(x=>x.id===b.dataset.delImg);delete o.image;modif();rendre()})}
+function lierChamps(zone,liste){zone.querySelectorAll('[data-f]').forEach(i=>{const[id,k]=i.dataset.f.split('|');i.oninput=()=>{const o=liste.find(x=>x.id===id);
+  o[k]=k==='motsCles'?i.value.split(',').map(s=>s.trim()).filter(Boolean):k==='etapes'?i.value.split('\n'):i.value;modif()}})}
+function rendrePassages(){const M=fiche.morceaux;
+ $('#passages').innerHTML=M.map((m,i)=>`<div class="passage"><div class="row" style="justify-content:space-between"><b><span class="num">${i+1}</span>Passage</b>
+  <div class="row"><button class="btn sm sec" data-mv="${i}|-1" ${i?'':'disabled'}>⬆</button><button class="btn sm sec" data-mv="${i}|1" ${i<M.length-1?'':'disabled'}>⬇</button>${i<M.length-1?`<button class="btn sm sec" data-fus="${i}" title="Fusionner avec le suivant">⤵ Fusionner</button>`:''}<button class="btn sm ko" data-rm="${i}">🗑</button></div></div>
+  <label>Texte du passage (tel qu'il est dans la consigne)</label><textarea data-f="${m.id}|texte" rows="2">${esc(m.texte)}</textarea>
+  <label>Mots-clés <span class="muted">(séparés par des virgules)</span> <button class="btn sm sec" data-auto="${m.id}" style="padding:2px 8px">✨ Proposer</button></label><input data-f="${m.id}|motsCles" value="${esc(m.motsCles.join(', '))}">
+  <div class="grid2"><div><label>1. Plus simple (mots courants, phrase courte)</label><textarea data-f="${m.id}|simple" rows="3">${esc(m.simple||'')}</textarea></div>
+  <div><label>2. Étape par étape <span class="muted">(une étape par ligne)</span></label><textarea data-f="${m.id}|etapes" rows="3">${esc(m.etapes.join('\n'))}</textarea></div></div>
+  <label>3. Exemple concret</label><textarea data-f="${m.id}|exemple" rows="2">${esc(m.exemple||'')}</textarea>
+  <label>Image / schéma <span class="muted">(photo de la situation, schéma au tableau…)</span></label>${champImage(m,m.id)}
+  ${m.image?`<label>Légende de l'image (lue à voix haute)</label><input data-f="${m.id}|legende" value="${esc(m.legende||'')}">`:''}</div>`).join('')||'<p class="muted">Aucun passage : écrivez la consigne puis « Découper ».</p>';
+ const z=$('#passages');lierChamps(z,M);lierImages(z,M);
+ z.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{const m=M.find(x=>x.id===b.dataset.auto);m.motsCles=[...new Set([...m.motsCles,...RB.motsClesAuto(m.texte)])];modif();rendrePassages()});
+ z.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const[i,d]=b.dataset.mv.split('|').map(Number);[M[i],M[i+d]]=[M[i+d],M[i]];modif();rendrePassages()});
+ z.querySelectorAll('[data-fus]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fus,a=M[i],c=M[i+1];a.texte+=' '+c.texte;a.motsCles=[...new Set([...a.motsCles,...c.motsCles])];
+  for(const k of['simple','exemple'])a[k]=[a[k],c[k]].filter(Boolean).join(' ');a.etapes=[...a.etapes,...c.etapes].filter(Boolean);a.image=a.image||c.image;M.splice(i+1,1);modif();rendrePassages()});
+ z.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(confirm('Supprimer ce passage ?')){M.splice(+b.dataset.rm,1);modif();rendrePassages()}})}
+function rendreGlossaire(){const G=fiche.glossaire;G.forEach(g=>g.id=g.id||RB.uid());
+ $('#glossaire').innerHTML=G.map(g=>`<div class="lig"><input data-f="${g.id}|mot" placeholder="Mot" value="${esc(g.mot||'')}"><textarea data-f="${g.id}|def" rows="2" placeholder="Explication simple">${esc(g.def||'')}</textarea><button class="btn sm ko" data-rmg="${g.id}">🗑</button><div style="grid-column:1/-1">${champImage(g,g.id)}</div></div>`).join('');
+ const z=$('#glossaire');lierChamps(z,G);lierImages(z,G);z.querySelectorAll('[data-rmg]').forEach(b=>b.onclick=()=>{G.splice(G.findIndex(x=>x.id===b.dataset.rmg),1);modif();rendreGlossaire()})}
+function rendreFaq(){const F=fiche.faq;F.forEach(f=>f.id=f.id||RB.uid());
+ $('#faq').innerHTML=F.map(f=>`<div class="passage"><div class="lig"><input data-f="${f.id}|q" placeholder="Question de l'élève" value="${esc(f.q||'')}"><textarea data-f="${f.id}|r" rows="2" placeholder="Réponse">${esc(f.r||'')}</textarea><button class="btn sm ko" data-rmf="${f.id}">🗑</button></div>
+  <label>Mots-clés</label><input data-f="${f.id}|motsCles" value="${esc((f.motsCles||[]).join(', '))}" placeholder="marcher, arrêter, pause"></div>`).join('');
+ const z=$('#faq');lierChamps(z,F);z.querySelectorAll('[data-rmf]').forEach(b=>b.onclick=()=>{F.splice(F.findIndex(x=>x.id===b.dataset.rmf),1);modif();rendreFaq()})}
+$('#b-cut').onclick=()=>{const parts=RB.decouper(fiche.consigne);if(!parts.length)return alert('Écrivez d\'abord la consigne.');
+ if(fiche.morceaux.length&&!confirm('Remplacer les '+fiche.morceaux.length+' passage(s) existant(s) ?'))return;
+ fiche.morceaux=parts.map(t=>({id:RB.uid(),texte:t,motsCles:RB.motsClesAuto(t),simple:'',etapes:[],exemple:''}));modif();rendrePassages()};
+$('#b-addp').onclick=()=>{fiche.morceaux.push({id:RB.uid(),texte:'',motsCles:[],simple:'',etapes:[],exemple:''});modif();rendrePassages()};
+$('#b-addg').onclick=()=>{fiche.glossaire.push({id:RB.uid(),mot:'',def:''});modif();rendreGlossaire()};
+$('#b-addf').onclick=()=>{fiche.faq.push({id:RB.uid(),q:'',r:'',motsCles:[]});modif();rendreFaq()};
+$('#b-back').onclick=()=>vue('liste');
+$('#b-test').onclick=$('#b-test2').onclick=()=>tester(fiche);
+$('#b-share2').onclick=()=>partager(fiche);
+
+/* ---------- Test (aperçu élève) ---------- */
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card">${html}</div>`;document.body.appendChild(m);
+ m.onclick=e=>{if(e.target===m)fermer()};const fermer=()=>{window.speechSynthesis&&speechSynthesis.cancel();m.remove()};m.querySelectorAll('[data-close]').forEach(b=>b.onclick=fermer);return m}
+function tester(f){if(!f.morceaux.length)return alert('Ajoutez au moins un passage.');
+ const m=modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>👀 Aperçu élève</b><label class="row" style="margin:0;color:var(--tx)"><input type="checkbox" id="t-voix" style="width:auto"> 🔊 Lecture auto</label><button class="btn sm sec" data-close>✕ Fermer</button></div><div class="chatbox"><div id="t-chat"></div></div>`);
+ const c=RB.chat(m.querySelector('#t-chat'),JSON.parse(JSON.stringify(f)),{});m.querySelector('#t-voix').onchange=e=>c.setVoixAuto(e.target.checked)}
+
+/* ---------- Partage : lien, QR code, fichier ---------- */
+function qrCanvas(text,size){const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount(),mg=4,px=Math.max(2,Math.floor(size/(n+2*mg))),w=(n+2*mg)*px,c=document.createElement('canvas');
+ c.width=c.height=w;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,w);x.fillStyle='#000';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+mg)*px,(r+mg)*px,px,px);return c}
+async function partager(f){if(!f.morceaux.length)return alert('Ajoutez au moins un passage.');
+ const avec=URL_ELEVE+'#f='+await RB.encoder(f),sans=URL_ELEVE+'#f='+await RB.encoder(f,true),aImg=avec!==sans;
+ const m=modal(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">📲 Partager « ${esc(f.titre)} »</h2><button class="btn sm sec" data-close>✕</button></div>
+  <h3>1. QR code à projeter ou afficher</h3><div id="p-qr" style="text-align:center"></div><p class="muted" id="p-qrinfo"></p>
+  <h3>2. Lien (ENT, Pronote, mail…)</h3><div class="lien" id="p-lien"></div><div class="row" style="margin-top:6px"><button class="btn sm" id="p-copy">📋 Copier le lien</button></div>
+  <h3>3. Fichier de la fiche (.json)</h3><p class="muted">Avec toutes les images. L'élève l'ouvre dans ReformuBot avec « Ouvrir un fichier ». Sert aussi à échanger une fiche entre collègues.</p><button class="btn sm sec" id="p-json">💾 Télécharger la fiche</button>`);
+ const lien=avec.length<=1600?avec:sans;/* QR trop dense = difficile à scanner : au-delà, lien sans images */m.querySelector('#p-lien').textContent=lien;
+ const zq=m.querySelector('#p-qr'),info=m.querySelector('#p-qrinfo');
+ if(lien.length<=2900){const c=qrCanvas(lien,420);zq.innerHTML='<div class="qr"></div>';zq.firstChild.appendChild(c);c.style.cursor='zoom-in';c.onclick=()=>c.requestFullscreen&&c.requestFullscreen();
+  info.textContent=(aImg&&lien===sans?'⚠️ Les images sont trop lourdes pour un QR code facile à scanner : ce QR et ce lien contiennent la fiche SANS images. Partagez le fichier .json pour avoir les images. ':'')+'Les élèves scannent avec l\'appareil photo : la consigne s\'ouvre directement dans ReformuBot. Touchez le QR pour le mettre en plein écran.'}
+ else{zq.innerHTML='';info.textContent='⚠️ La consigne est trop longue pour un QR code : partagez le lien ou le fichier .json.'}
+ m.querySelector('#p-copy').onclick=async()=>{try{await navigator.clipboard.writeText(lien);toast('Lien copié')}catch(e){prompt('Copiez le lien :',lien)}};
+ m.querySelector('#p-json').onclick=()=>{const b=new Blob([JSON.stringify(f)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='ReformuBot_'+(f.titre||'consigne').replace(/[^\p{L}\d]+/gu,'_')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}}
+
+/* ---------- Retours élèves (feuille « reformubot » de MesAppsEPS) ---------- */
+$('#b-impx').onclick=()=>$('#f-impx').click();
+$('#f-impx').onchange=async e=>{let n=0,err=[];const orph=[];for(const file of e.target.files){try{await EPS.importXLSX(await file.arrayBuffer(),file.name,{orphelins:orph});n++}catch(x){err.push(file.name+' : '+x.message)}}
+ const inc=[...new Set(orph.map(o=>o.prenom+' '+o.nom+(o.classe?' ('+o.classe+')':'')))];
+ e.target.value='';$('#r-msg').textContent=n+' fichier(s) importé(s).'+(inc.length?' ⚠️ Élève(s) absent(s) de votre liste MesAppsEPS (importez d\'abord la liste Pronote) : '+inc.join(', ')+'.':'')+(err.length?' Erreurs : '+err.join(' ; '):'');retours()};
+$('#b-expx').onclick=async()=>{const ids=(await lignes()).map(x=>x.e.id);if(!ids.length)return alert('Aucune donnée.');
+ EPS.downloadXLSX(await EPS.exportXLSX({ids:[...new Set(ids)],apps:[APP_ID]}),'ReformuBot_'+RB.today()+'.xlsx')};
+async function lignes(){const out=[];for(const e of await EPS.all()){const d=e.ext&&e.ext[APP_ID];for(const l of(d&&d.lignes)||[])out.push({e,l})}return out}
+$('#s-classe').onchange=()=>retours();
+async function retours(){const L=await lignes(),cl=[...new Set(L.map(x=>x.e.classe).filter(Boolean))].sort(),s=$('#s-classe'),v=s.value;
+ s.innerHTML='<option value="">Toutes les classes</option>'+cl.map(c=>`<option ${c===v?'selected':''}>${esc(c)}</option>`).join('');
+ const F=L.filter(x=>!s.value||x.e.classe===s.value);
+ if(!F.length){$('#retours').innerHTML='<div class="card muted">Aucun retour pour l\'instant.</div>';return}
+ const par={};for(const{e,l}of F){const c=l.Consigne||'?',p=l.Passage||'?';par[c]=par[c]||{};const o=par[c][p]=par[c][p]||{n:0,ok:0,prof:0,niv:0,el:new Set(),q:[]};
+  o.n++;o.el.add(e.prenom+' '+e.nom);if(l.Compris==='oui')o.ok++;if(+l.Niveau===4||(l.Compris==='non'&&/prof/i.test(l.Aide||'')))o.prof++;o.niv=Math.max(o.niv,+l.Niveau||0);if(l.Question)o.q.push(l.Question)}
+ $('#retours').innerHTML=Object.entries(par).map(([c,ps])=>{const rows=Object.entries(ps).sort((a,b)=>b[1].el.size-a[1].el.size);const max=Math.max(...rows.map(r=>r[1].el.size));
+  return`<div class="card"><h2>${esc(c)}</h2><table><tr><th>Passage</th><th>Élèves</th><th>Demandes</th><th>Aide la plus poussée</th><th>Questions écrites</th></tr>${rows.map(([p,o])=>`<tr><td>${esc(p)}</td>
+   <td><b>${o.el.size}</b><div class="bar"><i style="width:${o.el.size/max*100}%"></i></div></td><td>${o.n}</td><td><span class="pill">${esc(RB.NIV[o.niv]||'—')}</span></td><td class="muted">${o.q.slice(0,5).map(esc).join('<br>')}</td></tr>`).join('')}</table></div>`}).join('')}
+
+/* ---------- Démarrage ---------- */
+(async()=>{if(!(await DB.all()).length){const f=RB.exemple();await sauver(f)}liste()})();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script src="footer.js" data-pdc="prof" defer></script>
+</body>
+</html>
