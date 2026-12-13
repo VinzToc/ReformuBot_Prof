@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReformuBot Prof</title>
+<meta name="description" content="Reformuler les consignes d'EPS pour tous les élèves : simplifier, décomposer, illustrer, traduire, oraliser, enrichir.">
+<meta name="theme-color" content="#0a1428">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="rb-style.css">
+<style>
+:root{--bg:#0a1428;--tx:#eef3ff;--mut:rgba(238,243,255,.72);--glass:rgba(255,255,255,.07);--bd:rgba(255,255,255,.2);--c1:#ff8a1f;--c3:#ffd27a;--g1:rgba(255,138,31,.18);--g2:rgba(47,155,255,.22);--onc:#fff;--nav:linear-gradient(135deg,#2f9bff,#0a4fd0)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi div{background:#ffffff0d;border:1px solid var(--bd);border-radius:16px;padding:12px}.kpi b{display:block;font-size:1.7rem}
+.cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.carte{background:var(--glass);border:1px solid var(--bd);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.carte h3{margin:0;font-size:1.02rem}.carte .meta{font-size:.84rem;color:var(--mut)}.carte .row{margin-top:auto}
+.profils{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.profil{border:2px solid var(--bd);border-radius:16px;padding:12px;background:#ffffff08;text-align:left;color:var(--tx);cursor:pointer;font-family:inherit;min-height:44px}
+.profil[aria-pressed=true]{border-color:var(--c1);background:#ff8a1f22;box-shadow:0 0 0 2px var(--c1)}
+.profil .ic{font-size:1.7rem}.profil b{display:block;font-size:1rem}.profil small{color:var(--mut)}
+.reglp{border:1px dashed var(--bd);border-radius:14px;padding:10px 12px;margin:8px 0}.reglp label{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:.93rem}
+.ligne{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:start;border:1px solid var(--bd);border-radius:14px;padding:10px;margin:8px 0;background:#ffffff06}
+.ligne .n{width:30px;height:30px;border-radius:50%;background:var(--c1);color:#111;display:flex;align-items:center;justify-content:center;font-weight:900}
+.ligne .act{display:flex;flex-direction:column;gap:4px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media(max-width:760px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.cmp>div{border:1px solid var(--bd);border-radius:14px;padding:12px;background:#ffffff06}.cmp h3{margin-top:0}
+.vue{background:var(--bg);border-radius:18px;padding:12px;border:1px solid var(--bd)}
+.schema-ed{background:#ffffff08;border:1px solid var(--bd);border-radius:14px;padding:10px}.schema-ed svg{cursor:crosshair;touch-action:none}
+.schema-ed .outils{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.schema-ed .outils button[aria-pressed=true]{background:var(--c1);color:#111}
+.schema-ed g[data-i],.schema-ed [data-i]{cursor:move}.schema-ed .sel{filter:drop-shadow(0 0 4px #ffe600) drop-shadow(0 0 2px #ffe600)}
+.grille td,.grille th{text-align:center}.grille td:first-child,.grille th:first-child{text-align:left}
+.cas{min-width:110px;min-height:56px;border-radius:12px;border:2px solid var(--bd);background:#ffffff0a;color:var(--tx);font-weight:800;cursor:pointer;font-family:inherit;width:100%}
+.cas.gen{border-color:#2f9bff;background:#2f9bff22}.cas.eval{border-color:#3ddc84;background:#3ddc8422}.cas.on{outline:4px solid #ffe600}
+.eval-g{display:grid;grid-template-columns:minmax(150px,1.2fr) repeat(4,minmax(70px,1fr));gap:4px;align-items:center}
+.eval-g .h{font-size:.75rem;font-weight:800;color:var(--mut);text-align:center}.eval-g label{display:flex;flex-direction:column;align-items:center;font-size:.75rem;gap:2px;cursor:pointer;padding:4px;border-radius:8px}
+.eval-g label:has(input:checked){background:#ffffff1e;outline:2px solid var(--c1)}
+@media(max-width:600px){.eval-g{grid-template-columns:repeat(4,minmax(0,1fr))}.eval-g>.crit{grid-column:1/-1;margin-top:6px}.eval-g .h{display:none}}
+.qr{background:#fff;border-radius:14px;padding:10px;display:inline-block}.qr canvas,.qr img{display:block;max-width:100%;height:auto}
+.lien{word-break:break-all;font-size:.75rem;max-height:76px;overflow:auto;background:#0005;padding:6px 8px;border-radius:8px}
+.pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;background:#0006;padding:10px;border-radius:10px;max-height:320px;overflow:auto}
+#projection{position:fixed;inset:0;z-index:950;background:var(--bg);overflow:auto;padding:16px 4vw}
+#projection .vue{font-size:1.3rem;max-width:1200px;margin:auto;border:0}
+#impression{display:none}
+@media print{body.imprime>*:not(#impression){display:none!important}body.imprime #impression{display:block;color:#000;background:#fff;font-size:12pt}
+ #impression .rv-sec{background:#fff;color:#000}#impression h1{color:#000}#impression .rb-schema{max-height:320px}}
+</style>
+</head>
+<body>
+<a href="#contenu" class="saut">Aller au contenu</a>
+<header class="app"><img src="icons/icon-192.png" alt=""><div class="grow"><h1>ReformuBot Prof</h1><p>Une même intention, plusieurs façons d'accéder à la consigne</p></div>
+ <a href="#reglages" class="pill" id="ia-pill" title="Moteur de reformulation">⚙️ <span>…</span></a></header>
+<nav class="tabs" aria-label="Sections">
+ <a href="#accueil">🏠 Accueil</a><a href="#creer">✍️ Créer</a><a href="#biblio">📚 Bibliothèque</a><a href="#tester">🧪 Tester</a><a href="#retours">📊 Retours</a><a href="#reglages">⚙️ Réglages IA</a>
+</nav>
+<main id="contenu" tabindex="-1">
+ <section id="v-accueil" aria-labelledby="t-accueil"></section>
+ <section id="v-creer" aria-labelledby="t-creer" hidden></section>
+ <section id="v-biblio" aria-labelledby="t-biblio" hidden></section>
+ <section id="v-tester" aria-labelledby="t-tester" hidden></section>
+ <section id="v-retours" aria-labelledby="t-retours" hidden></section>
+ <section id="v-reglages" aria-labelledby="t-reglages" hidden></section>
+</main>
+<div id="impression" aria-hidden="true"></div>
+<div id="eps-install-ancre"></div>
+<script src="version.js"></script>
+<script src="eps-core.js"></script>
+<script src="qrcode.js"></script>
+<script src="rb-data.js"></script>
+<script src="rb-outils.js"></script>
+<script src="rb-visuel.js"></script>
+<script src="rb-vue.js"></script>
+<script src="rb-biblio.js"></script>
+<script src="rb-demo.js"></script>
+<script src="rb-ia.js"></script>
+<script src="prof.js"></script>
+<script src="footer.js" data-pdc="prof" defer></script>
+<script src="portail-barre.js" data-pdc="prof" data-import="non" defer></script>
+</body>
+</html>

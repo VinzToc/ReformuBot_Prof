@@ -38,3 +38,15 @@ L'élève exporte son .xlsx → le prof l'importe dans ReformuBot Prof (onglet R
 
 ## Mise en ligne
 Dans chacun des deux dépôts : Settings → Pages → « Deploy from a branch », branche `main`, dossier `/ (root)`.
+
+---
+
+## 🆕 ReformuBot v1 (bêta) : https://vinztoc.github.io/ReformuBot_Prof/beta/
+
+Nouvelle version en test, à côté de la v0.x (inchangée) :
+- 5 besoins d'accessibilité (langue, organisation du geste, allophone, expert, déficience visuelle) et 6 modes (simplifier, décomposer, illustrer, traduire, oraliser, enrichir)
+- moteur IA configurable (relais sécurisé Claude / Albert, clé Albert personnelle, ou démonstration)
+- bibliothèque de 40 situations (5 APSA × 8 types), banc d'essai des 25 cas avec grille d'évaluation
+- partage par QR code, lien, lien court, PDF, affichage en classe ; appli élève avec « Est-ce que j'ai compris ? »
+
+Documentation : [`docs/GUIDE_ENSEIGNANT.md`](docs/GUIDE_ENSEIGNANT.md) · [`docs/DOCUMENTATION_TECHNIQUE.md`](docs/DOCUMENTATION_TECHNIQUE.md) · [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md) · relais : [`relais/README.md`](relais/README.md)

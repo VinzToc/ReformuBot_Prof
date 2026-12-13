@@ -1,0 +1,19 @@
+name = "reformubot-relais"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+FOURNISSEUR = "anthropic"          # anthropic | albert | openai
+MODELE = "claude-sonnet-5-5"       # pour Albert : "openweight-medium"
+ORIGINES = "https://vinztoc.github.io"
+JOURS_MAX = "90"
+
+# Partage par lien court (facultatif) : créez un espace KV puis décommentez
+# npx wrangler kv namespace create PARTAGE
+# [[kv_namespaces]]
+# binding = "PARTAGE"
+# id = "<identifiant donné par la commande ci-dessus>"
+
+# Secrets (jamais dans ce fichier) :
+#   npx wrangler secret put CLE_API
+#   npx wrangler secret put CODE_ACCES   (facultatif)
